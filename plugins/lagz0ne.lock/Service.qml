@@ -34,6 +34,7 @@ Item {
   property string lastEventAt: ""
   property bool strandedLock: false
   property bool strandedLockResolved: false
+  property string consumedResumeMark: ""
 
   readonly property bool locked: lockRequested || sessionLock.locked || sessionLock.secure
 
@@ -413,6 +414,28 @@ Item {
     }
   }
 
+  // Restored from the hibernation image: the disk passphrase was just typed at
+  // boot, so asking again here is redundant. Only root can write /run, and the
+  // system-sleep hook writes this mark only after the kernel says the image was
+  // restored. A fresh mark opens the lock once.
+  Process {
+    id: resumeUnlockProc
+    command: ["stat", "-c", "%u %Y", "/run/hibernate-resumed"]
+    stdout: StdioCollector { id: resumeUnlockStdout; waitForEnd: true }
+    onExited: function(exitCode) {
+      var parts = String(resumeUnlockStdout.text || "").trim().split(" ")
+      if (exitCode !== 0 || parts.length !== 2 || parts[0] !== "0") return
+      var age = Date.now() / 1000 - Number(parts[1])
+      if (parts[1] === root.consumedResumeMark || !(age > -5 && age < 120)) {
+        root.logEvent("resume-unlock refused")
+        return
+      }
+      root.consumedResumeMark = parts[1]
+      root.logEvent("resume-unlock")
+      root.finishUnlock()
+    }
+  }
+
   Process {
     id: wakeProcess
     command: ["bash", "-c", "omarchy-system-wake"]
@@ -526,6 +549,12 @@ Item {
       if (!root.passwordPamConfigured) return "missing-pam"
       if (!root.currentlyLocked() && !root.beginLock()) return "failed"
       return "ok"
+    }
+
+    function resumeUnlock(): string {
+      if (!root.currentlyLocked()) return "unlocked"
+      if (!resumeUnlockProc.running) resumeUnlockProc.running = true
+      return "checking"
     }
 
     function isLocked(): string {
