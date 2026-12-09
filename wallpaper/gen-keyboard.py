@@ -11,6 +11,9 @@ word = (sys.argv[4] if len(sys.argv) > 4 else "SWISS").upper()
 outline = mode == "outline"
 W, H = 2880, 1800
 STROKE = 2
+# Outline mode is hairline throughout, like the icons: one stroke width and
+# regular-weight legends, so no glyph reads heavier than a line
+WEIGHT = "normal" if outline else "bold"
 
 pal = dict(re.findall(r'^\s*([A-Za-z0-9_]+)\s*=\s*"(#[0-9A-Fa-f]{6})"', open(colors_path).read(), re.M))
 BG, FG = pal.get("background", "#101315"), pal.get("foreground", "#cacccc")
@@ -79,21 +82,21 @@ for r, row in enumerate(ROWS):
         fs = kh * (0.17 if len(legend) == 1 else 0.11)
         if typed and legend == last:
             if outline:
-                shapes.append('<path d="%s" fill="none" stroke="%s" stroke-width="%d"/>' % (d, ACCENT, STROKE * 2))
+                shapes.append('<path d="%s" fill="none" stroke="%s" stroke-width="%d"/>' % (d, ACCENT, STROKE))
                 ink = ACCENT
             else:
                 shapes.append('<path d="%s" fill="%s"/>' % (d, ACCENT))
                 ink = BG
-            shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-weight="bold" font-size="%.1f" fill="%s" dominant-baseline="hanging">%s</text>'
-                          % (lx, ly, fs * 1.6, ink, legend))
+            shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-weight="%s" font-size="%.1f" fill="%s" dominant-baseline="hanging">%s</text>'
+                          % (lx, ly, WEIGHT, fs * 1.6, ink, legend))
         elif typed:
             fill_a = 0.03 + 0.16 * age * age
             line_a = 0.14 + 0.62 * age * age
             if not outline:
                 shapes.append('<path d="%s" fill="%s" fill-opacity="%.3f"/>' % (d, FG, fill_a))
             shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%d"/>' % (d, FG, line_a, STROKE))
-            shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-weight="bold" font-size="%.1f" fill="%s" fill-opacity="%.3f" dominant-baseline="hanging">%s</text>'
-                          % (lx, ly, fs * 1.6, FG, 0.2 + 0.7 * age * age, legend))
+            shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-weight="%s" font-size="%.1f" fill="%s" fill-opacity="%.3f" dominant-baseline="hanging">%s</text>'
+                          % (lx, ly, WEIGHT, fs * 1.6, FG, 0.2 + 0.7 * age * age, legend))
         else:
             shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="0.09" stroke-width="%d"/>' % (d, FG, STROKE))
             if legend:
