@@ -11,7 +11,8 @@ out, mode = sys.argv[1], sys.argv[2]
 colors_path = sys.argv[3] if len(sys.argv) > 3 else os.path.expanduser("~/.config/omarchy/themes/swiss/colors.toml")
 outline = mode == "outline"
 W, H, M = 2880, 1800, 120
-STROKE = 2
+# Outline matches the bar's line icons: stroke ~5.6% of a 32px icon box = 1.75px
+STROKE = 1.75 if outline else 2
 
 pal = dict(re.findall(r'^\s*([A-Za-z0-9_]+)\s*=\s*"(#[0-9A-Fa-f]{6})"', open(colors_path).read(), re.M))
 BG, FG = pal.get("background", "#101315"), pal.get("foreground", "#cacccc")
@@ -34,7 +35,7 @@ class Canvas:
         self.shapes = []
 
     def line(self, cx, cy, size, alpha, color=None):
-        self.shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%d"/>'
+        self.shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%.2f" stroke-linejoin="round" stroke-linecap="round"/>'
                            % (squircle(cx, cy, size - STROKE), color or FG, alpha, STROKE))
 
     def fill(self, cx, cy, size, alpha, color=None):

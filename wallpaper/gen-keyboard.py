@@ -10,7 +10,8 @@ colors_path = sys.argv[3] if len(sys.argv) > 3 else os.path.expanduser("~/.confi
 word = (sys.argv[4] if len(sys.argv) > 4 else "SWISS").upper()
 outline = mode == "outline"
 W, H = 2880, 1800
-STROKE = 2
+# Outline matches the bar's line icons: stroke ~5.6% of a 32px icon box = 1.75px
+STROKE = 1.75 if outline else 2
 # Outline mode is hairline throughout, like the icons: one stroke width and
 # regular-weight legends, so no glyph reads heavier than a line
 WEIGHT = "normal" if outline else "bold"
@@ -82,7 +83,7 @@ for r, row in enumerate(ROWS):
         fs = kh * (0.17 if len(legend) == 1 else 0.11)
         if typed and legend == last:
             if outline:
-                shapes.append('<path d="%s" fill="none" stroke="%s" stroke-width="%d"/>' % (d, ACCENT, STROKE))
+                shapes.append('<path d="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linejoin="round" stroke-linecap="round"/>' % (d, ACCENT, STROKE))
                 ink = ACCENT
             else:
                 shapes.append('<path d="%s" fill="%s"/>' % (d, ACCENT))
@@ -94,11 +95,11 @@ for r, row in enumerate(ROWS):
             line_a = 0.14 + 0.62 * age * age
             if not outline:
                 shapes.append('<path d="%s" fill="%s" fill-opacity="%.3f"/>' % (d, FG, fill_a))
-            shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%d"/>' % (d, FG, line_a, STROKE))
+            shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="%.3f" stroke-width="%.2f" stroke-linejoin="round" stroke-linecap="round"/>' % (d, FG, line_a, STROKE))
             shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-weight="%s" font-size="%.1f" fill="%s" fill-opacity="%.3f" dominant-baseline="hanging">%s</text>'
                           % (lx, ly, WEIGHT, fs * 1.6, FG, 0.2 + 0.7 * age * age, legend))
         else:
-            shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="0.09" stroke-width="%d"/>' % (d, FG, STROKE))
+            shapes.append('<path d="%s" fill="none" stroke="%s" stroke-opacity="0.09" stroke-width="%.2f" stroke-linejoin="round" stroke-linecap="round"/>' % (d, FG, STROKE))
             if legend:
                 shapes.append('<text x="%.1f" y="%.1f" font-family="Nimbus Sans" font-size="%.1f" fill="%s" fill-opacity="0.13" dominant-baseline="hanging">%s</text>'
                               % (lx, ly, fs, FG, legend.replace("&", "&amp;").replace("<", "&lt;")))
