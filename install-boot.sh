@@ -10,10 +10,19 @@ install -d /usr/share/plymouth/themes/swiss
 install -m644 "$src"/plymouth/* /usr/share/plymouth/themes/swiss/
 plymouth-set-default-theme swiss
 install -Dm644 "$src"/pacman/89-swiss-plymouth.hook /etc/pacman.d/hooks/89-swiss-plymouth.hook
+# Omarchy 4.6 draws boot with omarchy-splash; put Plymouth back in the image
+install -Dm644 "$src"/mkinitcpio/zz-swiss-plymouth.conf /etc/mkinitcpio.conf.d/zz-swiss-plymouth.conf
 
 install -d /usr/share/sddm/themes/swiss /etc/sddm.conf.d
 install -m644 "$src"/sddm/* /usr/share/sddm/themes/swiss/
 printf '[Theme]\nCurrent=swiss\n' > /etc/sddm.conf.d/zz-swiss.conf
+
+# Omarchy 4.6 swapped SDDM for greetd; the swiss sign-in screen needs SDDM.
+# Autologin still comes from /etc/sddm.conf.d/autologin.conf.
+if systemctl is-enabled --quiet greetd.service 2>/dev/null; then
+  systemctl disable greetd.service
+fi
+systemctl enable --force sddm.service
 
 bash "$src/limine/install-limine.sh"
 
