@@ -2,6 +2,7 @@
 # Renders the Plymouth "swiss" theme images at a 1800px-tall reference size.
 set -euo pipefail
 out=${1:?out dir}
+here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$out"
 cd "$out"
 
@@ -58,3 +59,8 @@ txt sub-retry    "$REG"  34  "$ERR"   "Not quite. Try again."
 
 magick -size 1x1 xc:"$ACCENT" hair.png
 magick -size 1x1 xc:"$MUTED" hair-track.png
+
+# Hairline that traces each heading's outline before it fades in
+"$here"/plymouth-trace.py . heading Unlock
+"$here"/plymouth-trace.py . heading-off "Power off"
+"$here"/plymouth-trace.py . heading-restart Restart

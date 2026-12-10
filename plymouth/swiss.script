@@ -51,8 +51,60 @@ label.image = scaled(Image("label.png"));
 label.sprite = Sprite();
 place(label.sprite, label.image, M, heading.y - Math.Int(99 * k) - label.image.GetHeight(), 10);
 
+#----------------------------------------- Heading trace --------------------------------
+# A hairline draws each letter's outline (trace-<heading>-<i>.png, made by
+# plymouth-trace.py on the heading's canvas grown by TRACE_PAD), then the solid
+# heading fades in over it while the line fades out.
+
+TRACE_FRAMES = 40;
+TRACE_TICKS = 2;            # refresh ticks per frame: 40 frames ~ 1.6s at 50Hz
+TRACE_FADE = 20;            # ticks for the crossfade to the solid heading
+TRACE_PAD = Math.Int(4 * k);
+trace.frames = [];
+trace.sprite = Sprite();
+trace.sprite.SetOpacity(0);
+trace.t = -1;
+
+# Frame numbers as text, without relying on number-to-string conversion
+digit[0] = "0"; digit[1] = "1"; digit[2] = "2"; digit[3] = "3"; digit[4] = "4";
+digit[5] = "5"; digit[6] = "6"; digit[7] = "7"; digit[8] = "8"; digit[9] = "9";
+
+fun number_text(n) {
+  tens = Math.Int(n / 10);
+  if (tens > 0) return digit[tens] + digit[n - tens * 10];
+  return digit[n];
+}
+
+fun start_trace(name) {
+  for (i = 0; i < TRACE_FRAMES; i++) trace.frames[i] = scaled(Image("trace-" + name + "-" + number_text(i) + ".png"));
+  trace.sprite.SetImage(trace.frames[0]);
+  trace.sprite.SetPosition(M - TRACE_PAD, heading.y - TRACE_PAD, 10);
+  trace.sprite.SetOpacity(1);
+  heading.sprite.SetOpacity(0);
+  trace.t = 0;
+}
+
+fun step_trace() {
+  if (trace.t < 0) return;
+  f = Math.Int(trace.t / TRACE_TICKS);
+  if (f < TRACE_FRAMES) {
+    trace.sprite.SetImage(trace.frames[f]);
+  } else {
+    p = (trace.t - TRACE_FRAMES * TRACE_TICKS) / TRACE_FADE;
+    if (p >= 1) {
+      heading.sprite.SetOpacity(1);
+      trace.sprite.SetOpacity(0);
+      trace.t = -1;
+      return;
+    }
+    heading.sprite.SetOpacity(p);
+    trace.sprite.SetOpacity(1 - p);
+  }
+  trace.t++;
+}
+
 # Shutdown and reboot get the same block, with nothing to type
-fun show_system_block(heading_file) {
+fun show_system_block(heading_file, trace_name) {
   heading.image = scaled(Image(heading_file));
   heading.sprite.SetImage(heading.image);
   heading.y = sub.bottom - Math.Int(154 * k) - heading.image.GetHeight();
@@ -63,8 +115,8 @@ fun show_system_block(heading_file) {
   sub.sprite.SetImage(sub.shutdown);
   sub.sprite.SetY(sub.bottom - sub.shutdown.GetHeight());
   label.sprite.SetOpacity(1);
-  heading.sprite.SetOpacity(1);
   sub.sprite.SetOpacity(1);
+  start_trace(trace_name);
 }
 
 #----------------------------------------- Keys --------------------------------
@@ -199,6 +251,7 @@ fun stop_progress() {
 fun refresh_callback() {
   global.frame++;
   t = global.frame / 50.0;
+  step_trace();
 
   if (global.visible) {
     # Breathing cursor where the next key lands
@@ -266,6 +319,7 @@ fun display_password_callback(prompt, bullets) {
   if (!global.visible) {
     global.visible = 1;
     set_block_opacity(1);
+    start_trace("heading");
   }
 
   # Prompt came back after a submit: the passphrase was wrong. Keep the
@@ -341,5 +395,5 @@ Plymouth.SetHideMessageFunction(hide_message_callback);
 #----------------------------------------- Mode --------------------------------
 
 global.mode = Plymouth.GetMode();
-if (global.mode == "shutdown") show_system_block("heading-off.png");
-if (global.mode == "reboot") show_system_block("heading-restart.png");
+if (global.mode == "shutdown") show_system_block("heading-off.png", "heading-off");
+if (global.mode == "reboot") show_system_block("heading-restart.png", "heading-restart");
