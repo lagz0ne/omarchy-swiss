@@ -1,0 +1,9 @@
+{
+  "id": "swiss",
+  "name": "Swiss",
+  "description": "Swiss, Swiss Outline and Swiss Light themes from omarchy-swiss",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.20.3"
+  }
+}

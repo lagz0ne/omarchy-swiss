@@ -1,0 +1,70 @@
+import type { PluginClientContext } from "@getpaseo/plugin/client";
+
+export default function contribute(client: PluginClientContext) {
+  const removers = [
+    client.addTheme({
+      id: "swiss-outline",
+      name: "Swiss Outline",
+      appearance: "dark",
+      colors: {
+        background: "#101315",
+        foreground: "#cacccc",
+        raised: "#101315",
+        control: "#101315",
+        border: "#2a2f33",
+        accent: "#cacccc",
+        mutedForeground: "#8b8d8e",
+        ring: "#4b4e55",
+        sidebar: "#101315",
+        sidebarHover: "#171b1e",
+        sidebarSelected: "#1d2225",
+        surface3: "#171b1e",
+        surface4: "#343d41",
+        foregroundExtraMuted: "#5d6367",
+      },
+    }),
+    client.addTheme({
+      id: "swiss",
+      name: "Swiss",
+      appearance: "dark",
+      colors: {
+        background: "#101315",
+        foreground: "#cacccc",
+        raised: "#171b1e",
+        control: "#1d2225",
+        border: "#2a2f33",
+        accent: "#cacccc",
+        mutedForeground: "#8b8d8e",
+        ring: "#4b4e55",
+        sidebar: "#0c0e10",
+        sidebarHover: "#171b1e",
+        sidebarSelected: "#343d41",
+        surface3: "#1d2225",
+        surface4: "#343d41",
+        foregroundExtraMuted: "#5d6367",
+      },
+    }),
+    client.addTheme({
+      id: "swiss-light",
+      name: "Swiss Light",
+      appearance: "light",
+      colors: {
+        background: "#f1f0ec",
+        foreground: "#16191b",
+        raised: "#f7f6f3",
+        control: "#e8e7e2",
+        border: "#d9d8d2",
+        accent: "#16191b",
+        mutedForeground: "#5d6367",
+        ring: "#686967",
+        sidebar: "#e8e7e2",
+        sidebarHover: "#dfded8",
+        sidebarSelected: "#d9d8d2",
+        surface3: "#e8e7e2",
+        surface4: "#d9d8d2",
+        foregroundExtraMuted: "#8a8c8b",
+      },
+    }),
+  ];
+  return () => removers.forEach((remove) => typeof remove === "function" && remove());
+}
