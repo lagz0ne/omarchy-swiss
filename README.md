@@ -60,9 +60,16 @@ Switch themes with `omarchy-theme-set "Swiss"`, `"Swiss Outline"` or `"Swiss Lig
 
 - copies `themes/*` to `~/.config/omarchy/themes/`
 - copies `plugins/lagz0ne.*` to `~/.config/omarchy/plugins/`, then in `shell.json`:
-  - enables lock, idle (screensaver), polkit and bar-tokens, and disables `omarchy.lock`, `omarchy.idle` and `omarchy.polkit`
+  - enables lock, idle (screensaver), polkit, bar-tokens and the launcher, and disables `omarchy.lock`, `omarchy.idle` and `omarchy.polkit`
   - swaps the bar's `omarchy.workspaces` and `omarchy.indicators` for the Swiss ones
 - adds a "Screensaver" override to `~/.config/omarchy/extensions/omarchy-menu.jsonc`
+- appends `hypr/launcher.lua` to `~/.config/hypr/bindings.lua` (once): SUPER+SPACE opens the launcher instead of the Omarchy menu
+
+### Launcher (SUPER+SPACE)
+
+`lagz0ne.switcher` opens a modal with every open window as a live snapshot, grouped by app and numbered 1–9. Typing fuzzy-searches windows, apps and Omarchy's Setup / Appearance / System / Update pages and toggles (never Install or Remove): Enter focuses what is open, launches what is not, runs a setting, or opens the Omarchy menu at a page. Shift+Enter starts another instance, Shift+X closes the selected window. The Omarchy menu itself is the "Omarchy menu" result.
+
+It opens instantly because it stays loaded (`keepLoaded`) with its layer surface kept mapped but empty, click-through and keyboard-free while hidden; the layer rule in `hypr/launcher.lua` turns off Hyprland's layer fade for it.
 
 The plugins are clones of Omarchy's own. After an Omarchy update, check whether upstream changed `lock`, `idle` or `polkit`: a clone doesn't pick up upstream fixes.
 
@@ -71,7 +78,8 @@ The plugins are clones of Omarchy's own. After an Omarchy update, check whether 
 ```
 install.sh, install-boot.sh   installers (user / root)
 themes/                       swiss, swiss-outline, swiss-light (Omarchy theme dirs)
-plugins/                      lagz0ne.lock, idle, polkit, workspaces, indicators, bar-tokens
+plugins/                      lagz0ne.lock, idle, polkit, workspaces, indicators, bar-tokens, switcher (launcher)
+hypr/                         launcher.lua: SUPER+SPACE binding + layer rule
 plymouth/, gen-plymouth.sh    Plymouth theme and its image generator
 sddm/                         SDDM theme (shares KeyRow/Squircle/Hairline with the lock)
 limine/                       header, wallpaper and font generators (gen-limine.sh, gen-font.py)

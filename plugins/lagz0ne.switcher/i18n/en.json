@@ -1,0 +1,36 @@
+{
+  "search": "Search",
+  "empty": "No open windows",
+  "noMatches": "Nothing matches “%1”",
+  "workspace": "ws %1",
+  "current": "current",
+  "apps": "Apps",
+  "omarchyMenu": "Omarchy menu",
+  "actFocus": "focus",
+  "actLaunch": "launch",
+  "actNew": "new",
+  "actClose": "close",
+  "actDismiss": "close",
+  "countWindows": {
+    "one": "%1 window",
+    "other": "%1 windows"
+  },
+  "countApps": {
+    "one": "%1 app",
+    "other": "%1 apps"
+  },
+  "heroApp": "Application",
+  "heroLaunch": "Not running — Enter opens it",
+  "heroCurrent": "This window",
+  "heroWorkspace": "Workspace %1",
+  "settings": "Settings",
+  "countSettings": {
+    "one": "%1 setting",
+    "other": "%1 settings"
+  },
+  "actRun": "run",
+  "actOpen": "open",
+  "heroRun": "Omarchy setting — Enter runs it",
+  "heroSubmenu": "Opens this page of the Omarchy menu",
+  "heroOn": "Currently on — Enter runs it"
+}

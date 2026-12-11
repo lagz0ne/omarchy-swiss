@@ -57,12 +57,21 @@ install_user() {
     def disable($id): .disabledPlugins = ((.disabledPlugins // []) | if index($id) then . else . + [$id] end);
     def swap_widget($from; $to):
       if .bar.layout then .bar.layout |= with_entries(.value |= map(if .id == $from then .id = $to else . end)) else . end;
-    add_plugin("lagz0ne.lock") | add_plugin("lagz0ne.idle") | add_plugin("lagz0ne.polkit") | add_plugin("lagz0ne.bar-tokens")
+    add_plugin("lagz0ne.lock") | add_plugin("lagz0ne.idle") | add_plugin("lagz0ne.polkit") | add_plugin("lagz0ne.bar-tokens") | add_plugin("lagz0ne.switcher")
     | disable("omarchy.lock") | disable("omarchy.idle") | disable("omarchy.polkit")
     | swap_widget("omarchy.workspaces"; "lagz0ne.workspaces")
     | swap_widget("omarchy.indicators"; "lagz0ne.indicators")
   ' "$backup/shell.json" > "$json"
-  echo "shell.json: Swiss lock, idle, polkit, bar tokens on; bar widgets swapped (backup in $backup)"
+  echo "shell.json: Swiss lock, idle, polkit, bar tokens, launcher on; bar widgets swapped (backup in $backup)"
+
+  # SUPER+SPACE: the launcher instead of the Omarchy menu. Appended to the
+  # user's bindings once; Hyprland reloads its config on save.
+  binds="$HOME/.config/hypr/bindings.lua"
+  if [[ -f $binds ]] && ! grep -q 'lagz0ne.switcher' "$binds"; then
+    cp "$binds" "$backup/bindings.lua"
+    { echo; cat "$src/hypr/launcher.lua"; } >> "$binds"
+    echo "hypr: SUPER+SPACE opens the launcher (backup in $backup)"
+  fi
 
   # Omarchy menu: "Screensaver" opens the Swiss overlay
   menu="$cfg/extensions/omarchy-menu.jsonc"

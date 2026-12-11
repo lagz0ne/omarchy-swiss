@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "lagz0ne.switcher",
+  "name": "Launcher",
+  "version": "1.0.0",
+  "author": "lagz0ne",
+  "description": "SUPER+SPACE: open windows as live snapshots grouped by app, plus fuzzy search over windows and apps; focuses what is open, launches what is not",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Switcher.qml"
+  },
+  "keepLoaded": true
+}
