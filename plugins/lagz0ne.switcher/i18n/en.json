@@ -32,5 +32,13 @@
   "actOpen": "open",
   "heroRun": "Omarchy setting — Enter runs it",
   "heroSubmenu": "Opens this page of the Omarchy menu",
-  "heroOn": "Currently on — Enter runs it"
+  "heroOn": "Currently on — Enter runs it",
+  "tabs": "Tabs",
+  "countTabs": {
+    "one": "%1 tab",
+    "other": "%1 tabs"
+  },
+  "actSwitch": "switch",
+  "heroTab": "%1  ·  tab %2 of %3",
+  "heroTabOf": "Edge tab · %1"
 }

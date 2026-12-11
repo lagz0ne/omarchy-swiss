@@ -67,7 +67,7 @@ Switch themes with `omarchy-theme-set "Swiss"`, `"Swiss Outline"` or `"Swiss Lig
 
 ### Launcher (SUPER+SPACE)
 
-`lagz0ne.switcher` opens a modal with every open window as a live snapshot, grouped by app and numbered 1–9. Typing fuzzy-searches windows, apps and Omarchy's Setup / Appearance / System / Update pages and toggles (never Install or Remove): Enter focuses what is open, launches what is not, runs a setting, or opens the Omarchy menu at a page. Shift+Enter starts another instance, Shift+X closes the selected window. The Omarchy menu itself is the "Omarchy menu" result.
+`lagz0ne.switcher` opens a modal with every open window as a live snapshot, grouped by app and numbered 1–9. Typing fuzzy-searches windows, apps and Omarchy's Setup / Appearance / System / Update pages and toggles (never Install or Remove): Enter focuses what is open, launches what is not, runs a setting, or opens the Omarchy menu at a page. Shift+Enter starts another instance, Shift+X closes the selected window. Open Edge tabs are searchable too, by title, URL or profile (`edge-tabs.py` reads each profile's session log, read-only); Enter focuses the tab's window and picks the tab with Edge's own Ctrl+1–9 / Ctrl+PageDown keys via `wtype`. The Omarchy menu itself is the "Omarchy menu" result.
 
 It opens instantly because it stays loaded (`keepLoaded`) with its layer surface kept mapped but empty, click-through and keyboard-free while hidden; the layer rule in `hypr/launcher.lua` turns off Hyprland's layer fade for it.
 

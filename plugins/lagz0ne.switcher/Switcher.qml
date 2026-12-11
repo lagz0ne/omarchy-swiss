@@ -40,6 +40,15 @@ Item {
   property var allApps: []
   property var appResults: []
   property var cmdResults: []
+  property var tabResults: []
+  readonly property int maxTabs: 9
+
+  // Edge tabs read from the profiles' session logs (edge-tabs.py): every
+  // non-active tab is a result of its own; a window's active tab URL joins
+  // that window's searchable text.
+  property var edgeSession: []
+  property var allTabs: []
+  property var windowUrls: ({})
   readonly property int maxApps: 21
   readonly property int maxCommands: 9
 
@@ -49,6 +58,7 @@ Item {
   property var commandGuards: ({})
   readonly property var listSections: {
     var out = []
+    if (root.tabResults.length > 0) out.push({ title: strings.t("tabs"), items: root.tabResults })
     if (root.appResults.length > 0) out.push({ title: strings.t("apps"), items: root.appResults })
     if (root.cmdResults.length > 0) out.push({ title: strings.t("settings"), items: root.cmdResults })
     return out
@@ -60,9 +70,11 @@ Item {
   readonly property string resultSummary: {
     var a = root.appResults.length
     var c = root.cmdResults.length
-    var w = root.flat.length - a - c
+    var tb = root.tabResults.length
+    var w = root.flat.length - a - c - tb
     var parts = []
     if (w > 0) parts.push(strings.tn("countWindows", w).arg(Commons.I18n.formatNumber(w)))
+    if (tb > 0) parts.push(strings.tn("countTabs", tb).arg(Commons.I18n.formatNumber(tb)))
     if (a > 0) parts.push(strings.tn("countApps", a).arg(Commons.I18n.formatNumber(a)))
     if (c > 0) parts.push(strings.tn("countSettings", c).arg(Commons.I18n.formatNumber(c)))
     return parts.join("  ·  ")
@@ -76,6 +88,7 @@ Item {
     if (!item) return [["esc", strings.t("actDismiss")]]
     if (item.kind === "app" || item.kind === "menu") return [["↵", strings.t("actLaunch")]]
     if (item.kind === "cmd") return [["↵", strings.t(item.action ? "actRun" : "actOpen")]]
+    if (item.kind === "tab") return [["↵", strings.t("actSwitch")]]
     var out = [["↵", strings.t("actFocus")]]
     if (item.entryId) out.push(["⇧↵", strings.t("actNew")])
     out.push(["⇧X", strings.t("actClose")])
@@ -231,6 +244,62 @@ Item {
     else Quickshell.execDetached(["omarchy-menu", "summon", cmd.id])
   }
 
+  function hostOf(url) {
+    var m = /^[a-z-]+:\/\/(?:www\.)?([^\/?#]+)/i.exec(String(url || ""))
+    return m ? m[1] : String(url || "")
+  }
+
+  // Pair each Edge window with its session window by the active tab's
+  // title and the tab count its title announces ("and 3 more pages").
+  function buildTabs() {
+    var tabs = []
+    var urls = ({})
+    var used = ({})
+    var session = root.edgeSession
+    for (var i = 0; i < root.allWindows.length; i++) {
+      var w = root.allWindows[i]
+      if (w.cls !== "microsoft-edge") continue
+      var m = /^(.*?)(?: and (\d+) more pages?)?(?: - ([^]*?))? - Microsoft\W*Edge$/.exec(w.title)
+      if (!m) continue
+      var active = m[1]
+      var count = m[2] ? Number(m[2]) + 1 : 1
+      var profile = m[3] || ""
+      var pick = -1
+      for (var k = 0; k < session.length; k++) {
+        var sw = session[k]
+        if (used[k] || !sw.tabs || sw.tabs.length !== count) continue
+        var at = sw.tabs[sw.active]
+        if (!at || at.title !== active) continue
+        if (pick < 0 || sw.name === profile) pick = k
+      }
+      if (pick < 0) continue
+      used[pick] = true
+      var win = session[pick]
+      urls[w.address] = String(win.tabs[win.active].url || "").slice(0, 300)
+      for (var t = 0; t < win.tabs.length; t++) {
+        if (t === win.active) continue
+        var tab = win.tabs[t]
+        var host = root.hostOf(tab.url)
+        tabs.push({
+          kind: "tab",
+          id: w.address + "#" + t,
+          address: w.address,
+          name: String(tab.title || host).slice(0, 200),
+          parent: host + (profile ? "  ·  " + profile : ""),
+          host: host,
+          profile: profile,
+          extra: (String(tab.url || "") + " " + profile + " tab").toLowerCase().slice(0, 300),
+          icon: w.icon,
+          tabIndex: t,
+          tabCount: win.tabs.length,
+          workspace: w.workspace
+        })
+      }
+    }
+    root.windowUrls = urls
+    root.allTabs = tabs
+  }
+
   function appScore(query, app) {
     var terms = query.toLowerCase().split(/\s+/).filter(function(t) { return t.length > 0 })
     if (terms.length === 0) return -1
@@ -274,6 +343,7 @@ Item {
     }
     clients.running = true
     root.checkGuards()
+    if (!edgeProc.running) edgeProc.running = true
     Qt.callLater(function() { keyCatcher.forceActiveFocus() })
   }
 
@@ -386,6 +456,7 @@ Item {
     if (!root.appsLoaded) { root.loadApps(); root.appsLoaded = true }
     if (root.allCommands.length === 0 && !menuFile.running) menuFile.running = true
     if (!root.opened) root.currentAddress = current
+    root.buildTabs()
     var names = ({})
     for (var t = 0; t < out.length; t++) names[out[t].address] = out[t].title
     root.titles = names
@@ -477,7 +548,7 @@ Item {
   function matchScore(query, win) {
     var terms = query.toLowerCase().split(/\s+/).filter(function(t) { return t.length > 0 })
     if (terms.length === 0) return 0
-    var text = (win.app + " " + win.title).toLowerCase()
+    var text = (win.app + " " + win.title + " " + (root.windowUrls[win.address] || "")).toLowerCase()
     var total = 0
     for (var i = 0; i < terms.length; i++) {
       var s = root.termScore(terms[i], text)
@@ -509,6 +580,13 @@ Item {
         if (sc < 0) continue
         scored.push({ app: app, score: sc })
         if (sc > top) top = sc
+      }
+      for (var tI = 0; tI < root.allTabs.length; tI++) {
+        var tabItem = root.allTabs[tI]
+        var ts = root.appScore(query, tabItem)
+        if (ts < 0) continue
+        scored.push({ app: tabItem, score: ts })
+        if (ts > top) top = ts
       }
       for (var cI = 0; cI < root.allCommands.length; cI++) {
         var cmd = root.allCommands[cI]
@@ -563,11 +641,13 @@ Item {
     }
     var apps = []
     var cmdsOut = []
+    var tabsOut = []
     var bestApp = -1
     if (query) {
       scored = scored.filter(function(x) { return x.score >= cutoff })
       scored.sort(function(x, y) { return y.score - x.score || x.app.name.localeCompare(y.app.name) })
-      var onlyApps = scored.filter(function(x) { return x.app.kind !== "cmd" }).slice(0, root.maxApps)
+      var onlyApps = scored.filter(function(x) { return x.app.kind !== "cmd" && x.app.kind !== "tab" }).slice(0, root.maxApps)
+      var onlyTabs = scored.filter(function(x) { return x.app.kind === "tab" }).slice(0, root.maxTabs)
       var onlyCmds = scored.filter(function(x) { return x.app.kind === "cmd" }).slice(0, root.maxCommands)
       var bestOther = null
       if (scored.length > 0) bestOther = scored[0].app
@@ -576,15 +656,15 @@ Item {
         ci.on = !!root.commandGuards[ci.id + "\tchecked"]
         onlyCmds[cc] = { app: ci, score: onlyCmds[cc].score }
       }
-      scored = onlyApps.concat(onlyCmds)
-      if (scored.length > 0) bestApp = Math.max(onlyApps.length ? onlyApps[0].score : -1, onlyCmds.length ? onlyCmds[0].score : -1)
+      scored = onlyTabs.concat(onlyApps).concat(onlyCmds)
+      if (scored.length > 0) bestApp = Math.max(onlyTabs.length ? onlyTabs[0].score : -1, onlyApps.length ? onlyApps[0].score : -1, onlyCmds.length ? onlyCmds[0].score : -1)
       for (var r = 0; r < scored.length; r++) {
         var item = Object.assign({}, scored[r].app)
         item.n = flat.length
-        if (item.kind === "cmd") item.best = bestOther && bestOther.id === item.id && bestOther.kind === "cmd"
-        else item.best = bestOther && bestOther.id === item.id && bestOther.kind !== "cmd"
+        item.best = !!bestOther && bestOther.id === item.id && bestOther.kind === item.kind
         flat.push(item)
         if (item.kind === "cmd") { cmdsOut.push(item); continue }
+        if (item.kind === "tab") { tabsOut.push(item); continue }
         apps.push(item)
       }
     }
@@ -593,16 +673,19 @@ Item {
     root.groups = groups
     root.appResults = apps
     root.cmdResults = query ? cmdsOut : []
+    root.tabResults = query ? tabsOut : []
     var pick = 0
     for (var f = 0; f < flat.length; f++) {
       if (query ? flat[f].address === bestAddress : (selectCurrent && root.bare(flat[f].address) === root.bare(root.currentAddress))) pick = f
     }
     if (query && bestApp >= 0 && (bestAddress === "" || bestApp > bestScore * 1.25 + 2)) {
-      var lists = apps.concat(root.cmdResults)
+      var lists = root.tabResults.concat(apps).concat(root.cmdResults)
       for (var b = 0; b < lists.length; b++) if (lists[b].best) pick = lists[b].n
     }
     root.selectedIndex = pick
-    Qt.callLater(root.reveal)
+    // While searching the preview already shows the pick: stay at the top.
+    if (query) { scrollAnim.stop(); scroller.contentY = 0 }
+    else Qt.callLater(root.reveal)
   }
 
   function setFilter(text) {
@@ -635,7 +718,7 @@ Item {
   function spawn(index) {
     if (index < 0 || index >= root.flat.length) return
     var target = root.flat[index]
-    if (target.kind === "app" || target.kind === "menu" || target.kind === "cmd") { root.activate(index); return }
+    if (target.kind === "app" || target.kind === "menu" || target.kind === "cmd" || target.kind === "tab") { root.activate(index); return }
     for (var i = 0; i < root.allApps.length; i++) {
       if (root.allApps[i].kind === "app" && root.allApps[i].id === target.entryId) {
         root.dismiss()
@@ -651,7 +734,7 @@ Item {
   function closeWindow(index) {
     if (index < 0 || index >= root.flat.length) return
     var target = root.flat[index]
-    if (target.kind === "app" || target.kind === "menu" || target.kind === "cmd") return
+    if (target.kind === "app" || target.kind === "menu" || target.kind === "cmd" || target.kind === "tab") return
     var address = String(target.address || "")
     if (!/^0x[0-9a-f]+$/i.test(address) || !root.liveAddress(address)) return
     // Ask the app itself to close over foreign-toplevel: Hyprland's
@@ -681,6 +764,9 @@ Item {
     var address = target.address
     root.dismiss()
     if (!/^0x[0-9a-f]+$/i.test(address)) return
+    tabKeys.index = target.kind === "tab" ? target.tabIndex : -1
+    tabKeys.count = target.kind === "tab" ? target.tabCount : 0
+    tabKeys.tries = 0
     // The overlay surface stays mapped; Hyprland ignores a window focus
     // while it still holds exclusive keyboard focus, so focus once the
     // released focus has reached the compositor.
@@ -770,6 +856,20 @@ Item {
   }
 
   Process {
+    id: edgeProc
+    command: ["python3", "-I", String(Qt.resolvedUrl("edge-tabs.py")).replace(/^file:\/\//, "")]
+    stdout: StdioCollector { id: edgeText }
+    onExited: function(exitCode, exitStatus) {
+      if (exitCode !== 0 || exitStatus !== 0) return
+      var data = ({})
+      try { data = JSON.parse(edgeText.text) || ({}) } catch (e) { return }
+      root.edgeSession = Array.isArray(data.windows) ? data.windows.slice(0, 64) : []
+      root.buildTabs()
+      if (root.opened && root.filterText) root.rebuild(false)
+    }
+  }
+
+  Process {
     id: guardProc
     stdout: StdioCollector { id: guardText }
     onExited: function(exitCode, exitStatus) {
@@ -825,6 +925,33 @@ Item {
     onTriggered: {
       var active = Hyprland.activeToplevel
       if (!active || root.bare(active.address) !== root.bare(focusLater.address)) root.focusWindow(focusLater.address)
+      if (tabKeys.index >= 0) tabKeys.restart()
+    }
+  }
+
+  // Then pick the tab with Edge's own keys (Ctrl+1..8, Ctrl+9 = last,
+  // Ctrl+PageDown past 8), only once Edge really has focus.
+  Timer {
+    id: tabKeys
+    property int index: -1
+    property int count: 0
+    property int tries: 0
+    interval: 60
+    onTriggered: {
+      var active = Hyprland.activeToplevel
+      if (!active || root.bare(active.address) !== root.bare(focusLater.address)) {
+        if (++tries < 6) restart()
+        return
+      }
+      var keys = []
+      if (index < 8) keys = ["-k", String(index + 1)]
+      else if (index === count - 1) keys = ["-k", "9"]
+      else {
+        keys = ["-k", "8"]
+        for (var i = 8; i < index; i++) keys.push("-k", "Next")
+      }
+      Quickshell.execDetached(["wtype", "-M", "ctrl"].concat(keys).concat(["-m", "ctrl"]))
+      index = -1
     }
   }
 
@@ -1150,7 +1277,7 @@ Item {
 
         Flickable {
           id: scroller
-          onHeightChanged: if (root.opened) Qt.callLater(root.reveal)
+          onHeightChanged: if (root.opened && !root.filterText) Qt.callLater(root.reveal)
           anchors.top: rule.bottom
           anchors.topMargin: Style.spacing.sm
           anchors.left: parent.left
@@ -1190,7 +1317,8 @@ Item {
             Item {
               id: hero
               readonly property var item: root.selectedItem
-              readonly property bool isWindow: !!item && item.kind !== "app" && item.kind !== "menu" && item.kind !== "cmd"
+              readonly property bool isWindow: !!item && item.kind !== "app" && item.kind !== "menu" && item.kind !== "cmd" && item.kind !== "tab"
+              readonly property bool isTab: !!item && item.kind === "tab"
               readonly property bool isCmd: !!item && item.kind === "cmd"
               visible: root.filterText.length > 0 && !!item
               width: content.width
@@ -1263,7 +1391,7 @@ Item {
 
                   Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: !hero.item ? "" : hero.isWindow ? (hero.item.app || "") : hero.isCmd ? (hero.item.path || strings.t("settings")) : strings.t("heroApp")
+                    text: !hero.item ? "" : hero.isWindow ? (hero.item.app || "") : hero.isCmd ? (hero.item.path || strings.t("settings")) : hero.isTab ? strings.t("heroTabOf").arg(hero.item.profile || "Edge") : strings.t("heroApp")
                     color: root.muted
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: Style.font.caption * 0.12
@@ -1285,7 +1413,8 @@ Item {
                 }
 
                 Label {
-                  text: !hero.item ? "" : hero.isCmd ? (hero.item.on ? strings.t("heroOn") : hero.item.action ? strings.t("heroRun") : strings.t("heroSubmenu"))
+                  text: !hero.item ? "" : hero.isTab ? strings.t("heroTab").arg(hero.item.host).arg(hero.item.tabIndex + 1).arg(hero.item.tabCount)
+                    : hero.isCmd ? (hero.item.on ? strings.t("heroOn") : hero.item.action ? strings.t("heroRun") : strings.t("heroSubmenu"))
                     : !hero.isWindow ? strings.t("heroLaunch")
                     : root.bare(hero.item.address) === root.bare(root.currentAddress) ? strings.t("heroCurrent") : strings.t("heroWorkspace").arg(hero.item.workspace)
                   color: root.muted
